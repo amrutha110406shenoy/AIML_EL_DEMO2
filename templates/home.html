@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}Symptoscope{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="row reveal" style="--d:0">
+        <span class="eyebrow">AI-assisted differential diagnosis</span>
+        <span class="pill"><span class="dot" style="background:var(--accent);box-shadow:0 0 8px var(--accent)"></span>{{ report_count }} report{{ report_count|pluralize }} generated</span>
+      </div>
+      <h1 class="display reveal" style="--d:1">Read the <em>symptoms</em>.<br>Rank the <em>possibilities</em>.</h1>
+      <p class="lede reveal" style="--d:2">Symptoscope turns a handful of reported symptoms into a ranked differential diagnosis. Five machine-learning models cross-check each result, every symptom's contribution is explained, and each condition is triaged by urgency with the right specialist named.</p>
+      <div class="hero-cta reveal" style="--d:3">
+        <a class="btn btn-primary" href="{% url 'predict' %}"><i data-lucide="activity"></i>Start a diagnosis</a>
+        <a class="btn" href="{% url 'model_lab' %}"><i data-lucide="flask-conical"></i>See how the models compare</a>
+      </div>
+      <div class="readouts reveal" style="--d:4;margin-top:40px">
+        <div><div class="label">Conditions</div><div class="value">{{ dataset.classes }}</div></div>
+        <div><div class="label">Symptoms</div><div class="value">{{ dataset.features|add:"-1" }}</div></div>
+        <div><div class="label">Models</div><div class="value">5<span class="dim" style="font-size:16px"> + ensemble</span></div></div>
+        <div><div class="label">Top-3 @ half input</div><div class="value ok">{{ best_metrics.robustness.2.top3|pct }}</div></div>
+      </div>
+    </div>
+
+    <div class="scope reveal" style="--d:2" aria-hidden="true">
+      <svg class="ring" viewBox="0 0 200 200"><circle cx="100" cy="100" r="98" fill="none" stroke="#3ee0c4" stroke-opacity=".35" stroke-width=".6" stroke-dasharray="1 4.13"/></svg>
+      <svg class="ring rev" viewBox="0 0 200 200"><circle cx="100" cy="100" r="98" fill="none" stroke="#3ee0c4" stroke-opacity=".5" stroke-width="1.2" stroke-dasharray="40 22 6 22"/></svg>
+      <div class="lens"><img src="{% static 'image/d1.jpeg' %}" alt=""></div>
+      <div class="sweep"></div>
+      <div class="float f1"><div class="label">Top-3 · half the symptoms</div><div class="value" style="color:var(--accent)">{{ best_metrics.robustness.2.top3|pct }}</div></div>
+      <div class="float f2"><div class="label">Most robust model</div><div class="value">{{ best.label }}</div></div>
+      <div class="float f3"><div class="label">Duplicates removed</div><div class="value">{{ dataset.duplicate_share|pct:1 }}</div></div>
+    </div>
+  </div>
+
+  <svg class="ecg" viewBox="0 0 2000 90" preserveAspectRatio="none" aria-hidden="true">
+    {% with p="h140 l12 -7 l12 7 h26 l7 9 l9 -50 l10 62 l7 -21 h37 q14 -16 28 0 h112" %}
+    <path class="base" pathLength="2000" fill="none" stroke-width="1.5" d="M0 58 {{ p }} {{ p }} {{ p }} {{ p }} {{ p }}"/>
+    <path class="pulse" pathLength="2000" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M0 58 {{ p }} {{ p }} {{ p }} {{ p }} {{ p }}"/>
+    {% endwith %}
+  </svg>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="row between" style="align-items:flex-end;margin-bottom:28px">
+      <div>
+        <span class="eyebrow">Pipeline</span>
+        <h2 class="h2" style="margin-top:14px">From complaint to <em>clinical shortlist</em></h2>
+      </div>
+      <p class="muted" style="max-width:42ch">Four stages, end to end, in well under a second. Every stage is inspectable from inside the app.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><i class="glyph" data-lucide="list-checks"></i><h3 class="h3">Report symptoms</h3><p>Pick from {{ dataset.features|add:"-1" }} symptoms. Live suggestions narrow {{ dataset.classes }} possible conditions as you go.</p></div>
+      <div class="step"><i class="glyph" data-lucide="binary"></i><h3 class="h3">Encode</h3><p>Your selection becomes a {{ dataset.features }}-dimensional binary vector, the same shape the models were trained on.</p></div>
+      <div class="step"><i class="glyph" data-lucide="layers"></i><h3 class="h3">Five models vote</h3><p>Random Forest, SVM, KNN, Naive Bayes and a Decision Tree each output probabilities. The ensemble averages them.</p></div>
+      <div class="step"><i class="glyph" data-lucide="stethoscope"></i><h3 class="h3">Explain &amp; triage</h3><p>See which symptoms support the result, what else to check, the urgency level and the right specialist.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:20px">
+  <div class="wrap">
+    <span class="eyebrow">Modules</span>
+    <h2 class="h2" style="margin:14px 0 30px">Six instruments, <em>one console</em></h2>
+    <div class="grid g3">
+      <a class="card card-hover feature" href="{% url 'predict' %}">
+        <div class="card-title" style="margin:0"><span class="icon-box"><i data-lucide="activity"></i></span><h3 class="h3">Diagnose</h3></div>
+        <p>Searchable symptom picker with co-occurrence suggestions, choice of model, and a consensus panel showing how all five models voted.</p>
+        <span class="go">Open <i data-lucide="arrow-right"></i></span>
+      </a>
+      <a class="card card-hover feature" href="{% url 'diseases' %}">
+        <div class="card-title" style="margin:0"><span class="icon-box"><i data-lucide="book-open-text"></i></span><h3 class="h3">Disease library</h3></div>
+        <p>All {{ dataset.classes }} conditions with signature symptoms, precautions, urgency, specialist and look-alike diseases.</p>
+        <span class="go">Browse <i data-lucide="arrow-right"></i></span>
+      </a>
+      <a class="card card-hover feature" href="{% url 'model_lab' %}">
+        <div class="card-title" style="margin:0"><span class="icon-box"><i data-lucide="flask-conical"></i></span><h3 class="h3">Model Lab</h3></div>
+        <p>Leakage-free benchmarks, robustness curves, confusion heatmaps and feature importance for every model.</p>
+        <span class="go">Inspect <i data-lucide="arrow-right"></i></span>
+      </a>
+      <a class="card card-hover feature" href="{% url 'data_explorer' %}">
+        <div class="card-title" style="margin:0"><span class="icon-box"><i data-lucide="database"></i></span><h3 class="h3">Data explorer</h3></div>
+        <p>A full audit of the training data: duplicates, sparsity, symptom frequency, and an interactive symptom-to-disease lookup.</p>
+        <span class="go">Explore <i data-lucide="arrow-right"></i></span>
+      </a>
+      <a class="card card-hover feature" href="{% url 'history' %}">
+        <div class="card-title" style="margin:0"><span class="icon-box"><i data-lucide="history"></i></span><h3 class="h3">Report history</h3></div>
+        <p>Every report is saved with a private link, printable as a clinical PDF, and exportable to CSV. Sign in to keep reports across devices.</p>
+        <span class="go">Review <i data-lucide="arrow-right"></i></span>
+      </a>
+      <a class="card card-hover feature" href="{% url 'about' %}#api">
+        <div class="card-title" style="margin:0"><span class="icon-box"><i data-lucide="braces"></i></span><h3 class="h3">REST API</h3></div>
+        <p>The same engine over JSON. POST symptoms and get back the differential, model votes and explanation.</p>
+        <span class="go">Read docs <i data-lucide="arrow-right"></i></span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="card bracket" style="padding:40px">
+      <div class="grid g2" style="gap:40px;align-items:center">
+        <div>
+          <span class="eyebrow">Honest evaluation</span>
+          <h2 class="h2" style="margin-top:14px">Most symptom checkers claim <span class="strike">100%</span> accuracy.</h2>
+          <p class="muted" style="margin-top:18px">In the source dataset, {{ dataset.duplicate_share|pct:1 }} of rows are exact duplicates. A random train/test split therefore tests models on rows they have already memorised: {{ leakage.test_rows_in_train|pct }} of the test set appears in training. We de-duplicate the data, use stratified 5-fold cross-validation, and then <em>hide symptoms</em> to simulate real patients who don't report everything.</p>
+          <a class="btn" style="margin-top:24px" href="{% url 'model_lab' %}">See the full benchmark <i data-lucide="arrow-right"></i></a>
+        </div>
+        <div class="grid g2">
+          <div class="card stat"><div class="label">Naive split</div><div class="value">{{ leakage.naive_accuracy|pct }}</div><div class="hint">Decision Tree, leaked test set</div></div>
+          <div class="card stat"><div class="label">Honest CV</div><div class="value" style="color:var(--warning)">{{ leakage.honest_accuracy|pct }}</div><div class="hint">Same model, unseen profiles</div></div>
+          <div class="card stat"><div class="label">{{ best.short }} · ¼ symptoms</div><div class="value">{{ best_metrics.robustness.3.top1|pct }}</div><div class="hint">Top-1 with 75% of symptoms hidden</div></div>
+          <div class="card stat"><div class="label">{{ best.short }} · ¼ symptoms</div><div class="value" style="color:var(--accent)">{{ best_metrics.robustness.3.top3|pct }}</div><div class="hint">Right answer within top 3</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="wrap img-band">
+    <a class="img-card" href="{% url 'about' %}">
+      <img src="{% static 'image/D2.jpeg' %}" alt="" loading="lazy">
+      <div><span class="eyebrow">Methodology</span><h3 class="h2" style="margin-top:10px;font-size:34px">How the engine thinks</h3><p class="muted" style="margin-top:8px">Algorithms, evaluation protocol, limitations and ethics.</p></div>
+    </a>
+    <a class="img-card" href="{% url 'diseases' %}">
+      <img src="{% static 'image/D3.jpeg' %}" alt="" loading="lazy">
+      <div><span class="eyebrow">Library</span><h3 class="h2" style="margin-top:10px;font-size:34px">{{ dataset.classes }} conditions, mapped</h3><p class="muted" style="margin-top:8px">Symptoms, precautions, specialists and look-alikes.</p></div>
+    </a>
+  </div>
+</section>
+
+<section class="section" style="padding-top:20px">
+  <div class="wrap" style="text-align:center">
+    <h2 class="display" style="font-size:clamp(40px,5vw,72px)">Describe how you <em>feel</em>.</h2>
+    <p class="lede" style="margin:18px auto 0">It takes under a minute. Your report gets a private link you can print or share with a doctor.</p>
+    <a class="btn btn-primary" style="margin-top:28px" href="{% url 'predict' %}"><i data-lucide="activity"></i>Start a diagnosis</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% load static ui humanize %}
+{% block title %}Model Lab{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="wrap">
+    <span class="eyebrow reveal">Model Lab</span>
+    <h1 class="h1 reveal" style="--d:1;max-width:18ch">Five models, <em>one honest benchmark</em></h1>
+    <p class="lede reveal" style="--d:2">Every number on this page comes from stratified {{ folds }}-fold cross-validation on de-duplicated data, so no test profile was ever seen in training. Then symptoms are hidden at random to measure what really matters: how a model copes with a patient who doesn't report everything.</p>
+    <div class="row reveal" style="--d:3;margin-top:22px">
+      <span class="pill"><i data-lucide="split"></i>Stratified {{ folds }}-fold CV</span>
+      <span class="pill"><i data-lucide="fingerprint"></i>{{ dataset.unique_rows }} unique profiles</span>
+      <span class="pill"><i data-lucide="eye-off"></i>Symptom masking 0–75%</span>
+      <span class="pill"><i data-lucide="clock"></i>Trained {{ built_at|date:"d M Y, H:i" }}</span>
+    </div>
+  </div>
+</section>
+
+<div class="wrap stack" style="--gap:24px">
+  <!-- leakage -->
+  <div class="card bracket reveal" style="--d:3;padding:34px">
+    <div class="grid g2" style="gap:36px;align-items:center">
+      <div>
+        <span class="eyebrow" style="color:var(--warning)">01 · The 100% trap</span>
+        <h2 class="h2" style="margin-top:14px;font-size:38px">Why we don't trust a perfect score</h2>
+        <p class="muted" style="margin-top:14px">The source file has {{ dataset.rows|intcomma }} rows but only {{ dataset.unique_rows }} distinct symptom profiles. Split it randomly and {{ leakage.test_rows_in_train|pct }} of "test" rows are copies of training rows, so the model is graded on answers it has already memorised. The fix is to de-duplicate first, then cross-validate.</p>
+      </div>
+      <div class="grid g3" style="gap:14px">
+        <div class="card stat" style="padding:18px"><div class="label">Naive split</div><div class="value"><span class="strike">{{ leakage.naive_accuracy|pct }}</span></div><div class="hint">Decision Tree accuracy</div></div>
+        <div class="card stat" style="padding:18px"><div class="label">Leaked rows</div><div class="value" style="color:var(--critical)">{{ leakage.test_rows_in_train|pct }}</div><div class="hint">of test set seen in training</div></div>
+        <div class="card stat" style="padding:18px"><div class="label">Honest CV</div><div class="value" style="color:var(--warning)">{{ leakage.honest_accuracy|pct }}</div><div class="hint">Same Decision Tree</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- robustness -->
+  <div class="card reveal" style="--d:4">
+    <div class="row between" style="margin-bottom:6px">
+      <div>
+        <span class="eyebrow">02 · Robustness</span>
+        <h2 class="h3" style="margin-top:12px;font-size:22px">Accuracy as patients report fewer symptoms</h2>
+      </div>
+      <div class="seg-ctrl" role="group" aria-label="Metric">
+        <button type="button" data-metric="top1" aria-pressed="true">Top-1</button>
+        <button type="button" data-metric="top3" aria-pressed="false">Top-3</button>
+      </div>
+    </div>
+    <p class="muted" style="font-size:14px;max-width:80ch">Each test profile is shown to the models with a random share of its symptoms removed. <strong style="color:var(--text)">Top-1</strong>: the right disease ranked first. <strong style="color:var(--text)">Top-3</strong>: it appears in the shortlist of three, which is how a differential diagnosis is actually used.</p>
+    <div class="legend" style="margin:18px 0 8px" data-legend></div>
+    <div class="chart-box"><canvas id="robust" aria-label="Line chart: accuracy versus share of symptoms reported, one line per model"></canvas></div>
+    <details class="table-view">
+      <summary>View as table</summary>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Model</th>{% for r in rows.0.robustness %}<th class="r">Top-1 @ {{ r.keep|pct }}</th>{% endfor %}{% for r in rows.0.robustness %}<th class="r">Top-3 @ {{ r.keep|pct }}</th>{% endfor %}</tr></thead>
+          <tbody>{% for row in rows %}<tr><td>{{ row.label }}</td>{% for r in row.robustness %}<td class="r">{{ r.top1|pct:1 }}</td>{% endfor %}{% for r in row.robustness %}<td class="r">{{ r.top3|pct:1 }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    </details>
+    <div class="callout info" style="margin-top:20px">
+      <i class="ic" data-lucide="lightbulb"></i>
+      <div class="muted" style="font-size:14.5px">
+        With only a quarter of the symptoms, <strong style="color:var(--text)">{{ best_row.label }}</strong> still ranks the right disease first {{ best_row.quarter.top1|pct }} of the time and within its top three {{ best_row.quarter.top3|pct }} of the time. That is why it's the default model.
+        {% if best != 'Ensemble' %}The ensemble does <em>not</em> win: averaging gives the brittle Decision Tree an equal vote, which dilutes the forest's signal when input is sparse.{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- leaderboard -->
+  <div class="reveal" style="--d:5">
+    <span class="eyebrow">03 · Leaderboard</span>
+    <h2 class="h3" style="margin:12px 0 16px;font-size:22px">All metrics, side by side</h2>
+    <div class="table-wrap">
+      <table class="table compact">
+        <thead><tr>
+          <th>Model</th><th class="r">Accuracy</th><th class="r">Precision</th><th class="r">Recall</th><th class="r">Macro-F1</th><th class="r">Top-3</th>
+          <th class="r">Top-1 @50%</th><th class="r">Top-1 @25%</th><th class="r">Top-3 @25%</th><th class="r">Fit ms</th><th class="r">Predict ms</th>
+        </tr></thead>
+        <tbody>
+          {% for row in rows %}
+          <tr class="{% if row.key == best %}is-best{% endif %}">
+            <td style="white-space:nowrap"><span class="dot" style="background:var(--s-{{ row.short|lower }});margin-right:8px"></span>{{ row.label }}{% if row.key == best %} <span class="pill pill-accent" style="margin-left:6px;padding:3px 8px">Recommended</span>{% endif %}</td>
+            <td class="r">{{ row.accuracy|pct:1 }}</td><td class="r">{{ row.precision|pct:1 }}</td><td class="r">{{ row.recall|pct:1 }}</td><td class="r">{{ row.f1|pct:1 }}</td><td class="r">{{ row.top3|pct:1 }}</td>
+            <td class="r">{{ row.half.top1|pct:1 }}</td><td class="r"><strong>{{ row.quarter.top1|pct:1 }}</strong></td><td class="r">{{ row.quarter.top3|pct:1 }}</td>
+            <td class="r dim">{{ row.fit_ms|floatformat:1 }}</td><td class="r dim">{{ row.predict_ms|floatformat:2 }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="dim" style="font-size:13px;margin-top:10px">With all symptoms present, most models saturate at 100%: the classes are cleanly separable. The masked columns are where models actually differ. Timings are single-thread on the machine that trained the models.</p>
+  </div>
+
+  <!-- confusion -->
+  <div class="card reveal" style="--d:6">
+    <div class="row between" style="margin-bottom:6px">
+      <div>
+        <span class="eyebrow">04 · Confusion matrix</span>
+        <h2 class="h3" style="margin-top:12px;font-size:22px">Which diseases get mixed up, at 50% symptoms reported</h2>
+      </div>
+      <div class="row">
+        <label class="row" style="gap:8px;font-size:14px;color:var(--text-2);cursor:pointer"><input type="checkbox" data-errors-only checked> Errors only</label>
+        <select class="input" data-cm-model style="width:auto;padding:9px 36px 9px 14px;font-size:14px" aria-label="Model">
+          {% for row in rows %}<option value="{{ row.key }}" {% if row.key == best %}selected{% endif %}>{{ row.label }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <p class="muted" style="font-size:14px">Rows are the true disease and columns the prediction. Brighter cells mean more profiles. With "Errors only" on, the diagonal of correct answers is hidden so the mistakes stand out. Hover any cell for details.</p>
+    <div class="grid" style="grid-template-columns:minmax(0,1fr) 300px;gap:28px;margin-top:20px;align-items:start" data-cm-layout>
+      <div class="heat-wrap"><canvas id="confusion" aria-label="Confusion matrix heatmap"></canvas></div>
+      <div>
+        <div class="label" style="margin-bottom:12px">Most confused pairs</div>
+        {% for row in rows %}
+        <ol class="stack" data-pairs="{{ row.key }}" {% if row.key != best %}hidden{% endif %} style="--gap:10px;list-style:none;padding:0;margin:0">
+          {% for p in row.confused_pairs %}
+          <li class="vote" style="padding:12px 14px;gap:4px"><span style="font-size:14px">{{ p.true }}</span><span class="dim" style="font-size:13px">mistaken for <span style="color:var(--warning)">{{ p.pred }}</span> · {{ p.count }}×</span></li>
+          {% empty %}<li class="dim">No confusions.</li>{% endfor %}
+        </ol>
+        {% endfor %}
+        <p class="dim" style="font-size:13px;margin-top:14px">Look-alike families (like the hepatitis variants) share most of their symptoms, which is exactly where a doctor would order a blood test.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- importance -->
+  <div class="grid g2">
+    <div class="card reveal" style="--d:7">
+      <span class="eyebrow">05 · Feature importance</span>
+      <h2 class="h3" style="margin:12px 0 6px;font-size:22px">Symptoms the forest leans on most</h2>
+      <p class="muted" style="font-size:14px">Mean decrease in Gini impurity across the Random Forest's 200 trees. It rewards symptoms that split many diseases apart, so a common symptom like fatigue can rank high: this measures usefulness to the trees, not medical specificity.</p>
+      <div class="chart-box" style="height:440px;margin-top:14px"><canvas id="importance" aria-label="Bar chart: top 15 symptoms by Random Forest importance"></canvas></div>
+      <details class="table-view"><summary>View as table</summary><div class="table-wrap"><table class="table"><thead><tr><th>Symptom</th><th class="r">Importance</th></tr></thead><tbody>{% for name, v in chart.importance %}<tr><td>{{ name }}</td><td class="r">{{ v|floatformat:4 }}</td></tr>{% endfor %}</tbody></table></div></details>
+    </div>
+    <div class="card reveal" style="--d:8">
+      <span class="eyebrow">06 · Protocol</span>
+      <h2 class="h3" style="margin:12px 0 20px;font-size:22px">How these numbers were produced</h2>
+      <dl class="kv">
+        <dt>Data</dt><dd>{{ dataset.rows|intcomma }} rows → {{ dataset.unique_rows }} unique profiles after exact-duplicate removal. {{ dataset.classes }} classes, {{ dataset.features }} binary features.</dd>
+        <dt>Validation</dt><dd>StratifiedKFold(k={{ folds }}, shuffle, seed 42). Every class appears in every fold.</dd>
+        <dt>Masking</dt><dd>For each test row keep 100 / 75 / 50 / 25% of its present symptoms (at least one), chosen at random with a fixed seed. All models see the identical masked rows.</dd>
+        <dt>Metrics</dt><dd>Accuracy, macro precision / recall / F1, top-k accuracy (scikit-learn). Probabilities come from <code>predict_proba</code>; SVM uses Platt scaling.</dd>
+        <dt>Ensemble</dt><dd>Soft voting: the unweighted mean of the five models' class probabilities.</dd>
+        <dt>Selection</dt><dd>Default model = highest mean top-1 accuracy across the four masking levels → <strong style="color:var(--accent)">{{ best_row.label }}</strong>.</dd>
+        <dt>Reproduce</dt><dd><code>python manage.py train_models</code></dd>
+      </dl>
+    </div>
+  </div>
+</div>
+{{ chart|json_script:"lab-data" }}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/charts.js' %}"></script>
+{% endblock %}

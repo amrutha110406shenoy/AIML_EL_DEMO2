@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load static ui humanize %}
+{% block title %}Data explorer{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="wrap">
+    <span class="eyebrow reveal">Dataset</span>
+    <h1 class="h1 reveal" style="--d:1">What the models <em>learned from</em></h1>
+    <p class="lede reveal" style="--d:2">A full audit of the training data: its size, its quirks, and the cleaning applied before a single model was trained. Garbage in, garbage out, so we looked.</p>
+  </div>
+</section>
+
+<div class="wrap stack" style="--gap:20px">
+  <div class="grid g4">
+    <div class="card stat reveal" style="--d:2"><div class="label">Raw rows</div><div class="value">{{ ds.rows|intcomma }}</div><div class="hint">training.csv</div></div>
+    <div class="card stat reveal" style="--d:3"><div class="label">Unique profiles</div><div class="value" style="color:var(--accent)">{{ ds.unique_rows }}</div><div class="hint">after de-duplication</div></div>
+    <div class="card stat reveal" style="--d:4"><div class="label">Duplicates</div><div class="value" style="color:var(--warning)">{{ ds.duplicate_share|pct:1 }}</div><div class="hint">identical rows removed</div></div>
+    <div class="card stat reveal" style="--d:5"><div class="label">Sparsity</div><div class="value">{{ ds.sparsity|pct:1 }}</div><div class="hint">of matrix cells are 0</div></div>
+    <div class="card stat reveal" style="--d:6"><div class="label">Features</div><div class="value">{{ ds.features }}</div><div class="hint">binary symptom columns, {{ ds.empty_features|length }} empty</div></div>
+    <div class="card stat reveal" style="--d:7"><div class="label">Classes</div><div class="value">{{ ds.classes }}</div><div class="hint">diseases, perfectly balanced raw</div></div>
+    <div class="card stat reveal" style="--d:8"><div class="label">Symptoms / record</div><div class="value">{{ ds.symptoms_per_record.mean|floatformat:1 }}</div><div class="hint">range {{ ds.symptoms_per_record.min }}–{{ ds.symptoms_per_record.max }}</div></div>
+    <div class="card stat reveal" style="--d:9"><div class="label">Body systems</div><div class="value">{{ categories|length }}</div><div class="hint">curated categories</div></div>
+  </div>
+
+  <div class="card bracket reveal" style="--d:6">
+    <div class="card-title"><span class="icon-box"><i data-lucide="search-check"></i></span><div><h2 class="h3">Data-quality audit</h2><div class="dim" style="font-size:13px">Problems found in the source files and what was done about each</div></div></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Finding</th><th>Impact</th><th>Treatment</th></tr></thead>
+        <tbody>
+          <tr><td>{{ ds.rows|intcomma }} rows, only {{ ds.unique_rows }} distinct</td><td>Random splits leak test rows into training, inflating accuracy to 100%</td><td><span class="pill pill-accent">De-duplicated</span></td></tr>
+          <tr><td>Column <code>{{ ds.empty_features.0 }}</code> is always 0; its twin <code>fluid_overload.1</code> holds the data</td><td>Dead feature, duplicate name in the UI</td><td><span class="pill pill-accent">Hidden from picker</span></td></tr>
+          <tr><td>Trailing whitespace in labels (<code>"Diabetes "</code>, <code>"Hypertension "</code>)</td><td>Lookups against the description file fail silently</td><td><span class="pill pill-accent">Normalised</span></td></tr>
+          <tr><td>Same disease spelled differently across files (<code>hemmorhoids</code> vs <code>hemorrhoids</code>)</td><td>Missing description for one class</td><td><span class="pill pill-accent">Aliased</span></td></tr>
+          <tr><td>Typos in source labels (<code>Paroymsal</code>, <code>Osteoarthristis</code>, <code>diseae</code>)</td><td>Cosmetic</td><td><span class="pill">Kept for traceability</span></td></tr>
+          <tr><td>Missing precautions for some diseases</td><td>Empty list items</td><td><span class="pill pill-accent">Skipped blanks</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card reveal" style="--d:7">
+      <h2 class="h3">Symptoms per record</h2>
+      <p class="muted" style="font-size:14px;margin-top:4px">How many symptoms each unique profile lists</p>
+      <div class="chart-box short" style="margin-top:16px"><canvas id="hist" aria-label="Histogram of symptoms per record"></canvas></div>
+      <details class="table-view"><summary>View as table</summary><div class="table-wrap"><table class="table"><thead><tr><th>Symptoms</th><th class="r">Profiles</th></tr></thead><tbody>{% for n, c in ds.per_record_hist.items %}<tr><td>{{ n }}</td><td class="r">{{ c }}</td></tr>{% endfor %}</tbody></table></div></details>
+    </div>
+    <div class="card reveal" style="--d:8">
+      <h2 class="h3">Diseases by body system</h2>
+      <p class="muted" style="font-size:14px;margin-top:4px;margin-bottom:12px">From the curated metadata table</p>
+      {% for cat, n in categories %}
+      <div class="bar-row"><span class="name">{{ cat }}</span><div class="bar"><span style="width:{% widthratio n category_max 100 %}%"></span></div><span class="val">{{ n }}</span></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card reveal" style="--d:8">
+      <h2 class="h3">Most common symptoms</h2>
+      <p class="muted" style="font-size:14px;margin-top:4px">Number of unique profiles containing each symptom (top 20)</p>
+      <div class="chart-box" style="height:560px;margin-top:16px"><canvas id="topsym" aria-label="Bar chart of most common symptoms"></canvas></div>
+      <details class="table-view"><summary>View as table</summary><div class="table-wrap"><table class="table"><thead><tr><th>Symptom</th><th class="r">Profiles</th></tr></thead><tbody>{% for name, n in ds.top_symptoms %}<tr><td>{{ name }}</td><td class="r">{{ n }}</td></tr>{% endfor %}</tbody></table></div></details>
+    </div>
+    <div class="card reveal" style="--d:9">
+      <h2 class="h3">Unique profiles per disease</h2>
+      <p class="muted" style="font-size:14px;margin-top:4px">Raw data has 120 rows per disease. After de-duplication, 5 to 10 remain.</p>
+      <div class="chart-box" style="height:560px;margin-top:16px;overflow-y:auto"><div style="height:820px;position:relative"><canvas id="profiles" aria-label="Bar chart of unique profiles per disease"></canvas></div></div>
+      <details class="table-view"><summary>View as table</summary><div class="table-wrap"><table class="table"><thead><tr><th>Disease</th><th class="r">Profiles</th></tr></thead><tbody>{% for name, n in chart.profiles %}<tr><td>{{ name }}</td><td class="r">{{ n }}</td></tr>{% endfor %}</tbody></table></div></details>
+    </div>
+  </div>
+
+  <div class="card reveal" style="--d:10">
+    <div class="row between">
+      <div class="card-title" style="margin:0"><span class="icon-box"><i data-lucide="scan-search"></i></span><div><h2 class="h3">Symptom lookup</h2><div class="dim" style="font-size:13px">Which diseases list a symptom, and how consistently</div></div></div>
+      <select class="input" data-lookup style="max-width:340px" aria-label="Symptom">
+        {% for key, label in symptoms %}<option value="{{ key }}" {% if key == 'high_fever' %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div data-lookup-out data-base="{% url 'diseases' %}" style="margin-top:18px"></div>
+  </div>
+</div>
+{{ chart|json_script:"data-data" }}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/charts.js' %}"></script>
+{% endblock %}

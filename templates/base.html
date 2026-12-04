@@ -1,0 +1,82 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Symptoscope{% endblock %} · AI Disease Prediction</title>
+  <meta name="description" content="Symptoscope: machine-learning disease prediction from symptoms, with explainable results, model benchmarking and a disease library.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23050b11'/%3E%3Cpath d='M2.5 12.5h4.2l1.6-3.6 2.6 8.2 2.4-11 2.2 6.4h6' fill='none' stroke='%233ee0c4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+{% with u=request.resolver_match.url_name %}
+<header class="nav" id="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="{% url 'home' %}">
+      <span class="brand-mark">{% include "partials/mark.html" %}</span>
+      Symptoscope <span class="brand-tag">DX</span>
+    </a>
+    <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><i data-lucide="menu"></i></button>
+    <nav class="nav-links" id="nav-links" aria-label="Main">
+      <a href="{% url 'predict' %}" class="{% if u == 'predict' or u == 'result' %}active{% endif %}">Diagnose</a>
+      <a href="{% url 'diseases' %}" class="{% if u == 'diseases' or u == 'disease_detail' %}active{% endif %}">Diseases</a>
+      <a href="{% url 'model_lab' %}" class="{% if u == 'model_lab' %}active{% endif %}">Model Lab</a>
+      <a href="{% url 'data_explorer' %}" class="{% if u == 'data_explorer' %}active{% endif %}">Data</a>
+      <a href="{% url 'history' %}" class="{% if u == 'history' %}active{% endif %}">History</a>
+      <a href="{% url 'about' %}" class="{% if u == 'about' %}active{% endif %}">About</a>
+      <div class="nav-auth">
+        {% if user.is_authenticated %}
+          <span class="nav-user"><i data-lucide="user-round"></i>{{ user.username }}</span>
+          <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn-link" type="submit"><i data-lucide="log-out"></i>Log out</button></form>
+        {% else %}
+          <a class="btn-link" href="{% url 'login' %}">Log in</a>
+          <a class="btn btn-sm" href="{% url 'signup' %}">Sign up</a>
+        {% endif %}
+      </div>
+    </nav>
+  </div>
+</header>
+{% endwith %}
+
+<main>
+  {% if messages %}
+  <div class="wrap"><ul class="messages">{% for m in messages %}<li>{{ m }}</li>{% endfor %}</ul></div>
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-grid">
+    <div class="stack" style="--gap:12px">
+      <a class="brand" href="{% url 'home' %}"><span class="brand-mark">{% include "partials/mark.html" %}</span>Symptoscope</a>
+      <p>Machine-learning disease prediction from reported symptoms. An academic project. <strong style="color:var(--text-2)">Not a medical device</strong>: predictions are not a diagnosis. Always consult a qualified doctor.</p>
+    </div>
+    <div>
+      <h4>Explore</h4>
+      <ul>
+        <li><a href="{% url 'predict' %}">Run a diagnosis</a></li>
+        <li><a href="{% url 'diseases' %}">Disease library</a></li>
+        <li><a href="{% url 'history' %}">Report history</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Under the hood</h4>
+      <ul>
+        <li><a href="{% url 'model_lab' %}">Model Lab &amp; benchmarks</a></li>
+        <li><a href="{% url 'data_explorer' %}">Dataset explorer</a></li>
+        <li><a href="{% url 'about' %}#api">REST API</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<div class="tip" id="tip" role="tooltip"></div>
+<script src="{% static 'vendor/lucide.min.js' %}"></script>
+<script src="{% static 'js/app.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

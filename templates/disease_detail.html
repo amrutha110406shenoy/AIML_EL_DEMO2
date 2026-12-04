@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ info.name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="wrap">
+    <a class="eyebrow reveal" href="{% url 'diseases' %}">Library / {{ info.category }}</a>
+    <h1 class="h1 reveal" style="--d:1;max-width:20ch">{{ info.name }}</h1>
+    <div class="row reveal" style="--d:2;margin-top:18px">
+      {% include "partials/urgency.html" with level=info.urgency %}
+      <span class="pill">{{ info.category }}</span>
+      <span class="pill pill-accent"><i data-lucide="stethoscope"></i>{{ info.specialist }}</span>
+      <span class="pill">{{ profile|length }} recorded symptoms</span>
+    </div>
+    <p class="lede reveal" style="--d:3">{{ info.description }}</p>
+    {% if check_keys %}
+    <a class="btn btn-primary reveal" style="--d:4;margin-top:26px" href="{% url 'predict' %}?{% for k in check_keys %}s={{ k|urlencode }}{% if not forloop.last %}&amp;{% endif %}{% endfor %}"><i data-lucide="activity"></i>Run a check with its signature symptoms</a>
+    {% endif %}
+  </div>
+</section>
+
+<div class="wrap stack" style="--gap:20px">
+  <div class="grid g2">
+    <div class="card reveal" style="--d:4">
+      <div class="card-title"><span class="icon-box"><i data-lucide="fingerprint"></i></span><div><h2 class="h3">Symptom signature</h2><div class="dim" style="font-size:13px">Share of recorded profiles that include each symptom</div></div></div>
+      {% for s in profile %}
+      <div class="bar-row"><span class="name">{{ s.name }}</span><div class="bar"><span style="width:{% widthratio s.share 1 100 %}%"></span></div><span class="val">{{ s.share|pct }}</span></div>
+      {% endfor %}
+    </div>
+    <div class="stack" style="--gap:20px">
+      <div class="card bracket reveal" style="--d:5">
+        <div class="card-title"><span class="icon-box"><i data-lucide="siren"></i></span><h2 class="h3">Triage</h2></div>
+        {% include "partials/urgency.html" with level=info.urgency %}
+        <p class="muted" style="margin-top:14px">{{ info.advice }}</p>
+        <hr class="divider">
+        <dl class="kv"><dt>See a</dt><dd>{{ info.specialist }}</dd><dt>Body system</dt><dd>{{ info.category }}</dd></dl>
+      </div>
+      <div class="card reveal" style="--d:6">
+        <div class="card-title"><span class="icon-box"><i data-lucide="shield-plus"></i></span><h2 class="h3">Precautions</h2></div>
+        <ol class="precautions">{% for p in info.precautions %}<li>{{ p }}</li>{% endfor %}</ol>
+      </div>
+    </div>
+  </div>
+
+  {% if similar %}
+  <div class="reveal" style="--d:7">
+    <span class="eyebrow">Look-alikes</span>
+    <h2 class="h3" style="margin:12px 0 16px;font-size:22px">Conditions with overlapping symptoms</h2>
+    <div class="grid g4">
+      {% for s, score in similar %}
+      <a class="card card-hover disease-card" href="{% url 'disease_detail' s.slug %}">
+        <div class="row between">{% include "partials/urgency.html" with level=s.urgency %}</div>
+        <h3>{{ s.name }}</h3>
+        <div class="bar"><span style="width:{% widthratio score 1 100 %}%"></span></div>
+        <div class="meta"><span>{{ score|pct }} symptom overlap</span><i data-lucide="arrow-right" style="width:14px;height:14px"></i></div>
+      </a>
+      {% endfor %}
+    </div>
+    <p class="dim" style="font-size:13px;margin-top:10px">Overlap = Jaccard similarity of the two diseases' symptom sets.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

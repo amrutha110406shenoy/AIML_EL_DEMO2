@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Sign up{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="card bracket auth-card reveal" style="padding:36px">
+      <span class="eyebrow">New account</span>
+      <h1 class="h2" style="margin:14px 0 8px">Sign <em>up</em></h1>
+      <p class="muted" style="font-size:14.5px;margin-bottom:24px">Keep your reports across sessions and devices. No email needed.</p>
+      <form method="post" class="stack" style="--gap:16px">
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}{% if field.help_text %}<div class="help">{{ field.help_text|safe }}</div>{% endif %}</div>
+        {% endfor %}
+        <button class="btn btn-primary" type="submit" style="width:100%"><i data-lucide="user-plus"></i>Create account</button>
+      </form>
+      <p class="dim" style="font-size:14px;margin-top:20px;text-align:center">Already have one? <a href="{% url 'login' %}">Log in</a></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

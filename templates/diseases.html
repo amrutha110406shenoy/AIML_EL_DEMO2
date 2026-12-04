@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Disease library{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="wrap head-media">
+    <div>
+      <span class="eyebrow reveal">Library</span>
+      <h1 class="h1 reveal" style="--d:1">{{ items|length }} conditions, <em>mapped</em></h1>
+      <p class="lede reveal" style="--d:2">Every disease the engine can recognise, with its signature symptoms, precautions, triage level, the specialist to see, and the conditions it's most often confused with.</p>
+    </div>
+    <div class="media reveal" style="--d:2"><img src="{% static 'image/D3.jpeg' %}" alt="Illustration of a heart surrounded by cells and microbes"></div>
+  </div>
+</section>
+
+<div class="wrap">
+  <div class="row between reveal" style="--d:3;margin-bottom:22px">
+    <div class="search" style="flex:1 1 320px;max-width:420px">
+      <i data-lucide="search"></i>
+      <input class="input" type="search" data-filter-search placeholder="Search diseases or specialists…" aria-label="Search diseases">
+    </div>
+    <div class="seg-ctrl" role="group" aria-label="Body system" style="flex-wrap:wrap">
+      <button type="button" data-filter-cat="" aria-pressed="true">All</button>
+      {% for c in categories %}<button type="button" data-filter-cat="{{ c }}" aria-pressed="false">{{ c }}</button>{% endfor %}
+    </div>
+  </div>
+  <p class="dim mono" style="font-size:12px;margin-bottom:16px" data-filter-count aria-live="polite">Showing {{ items|length }} of {{ items|length }}</p>
+  <div class="grid g3" data-filter-grid>
+    {% for i in items %}
+    <a class="card card-hover disease-card" href="{% url 'disease_detail' i.slug %}" data-name="{{ i.name|lower }} {{ i.specialist|lower }}" data-cat="{{ i.category }}">
+      <div class="row between">{% include "partials/urgency.html" with level=i.urgency %}<span class="pill">{{ i.category }}</span></div>
+      <h3>{{ i.name }}</h3>
+      <p class="muted" style="font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">{{ i.description }}</p>
+      <div class="meta"><span>{{ i.symptom_count }} symptoms</span><span><i data-lucide="stethoscope" style="width:14px;height:14px;vertical-align:-2px"></i> {{ i.specialist }}</span></div>
+    </a>
+    {% endfor %}
+  </div>
+  <p class="dim" data-filter-empty hidden style="padding:30px 0;text-align:center">No disease matches.</p>
+</div>
+{% endblock %}

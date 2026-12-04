@@ -1,0 +1,42 @@
+Disease,Category,Specialist,Urgency
+(vertigo) Paroymsal Positional Vertigo,Neurological,ENT Specialist,Moderate
+AIDS,Infectious,Infectious Disease Specialist,High
+Acne,Skin,Dermatologist,Low
+Alcoholic hepatitis,Liver,Hepatologist,High
+Allergy,Immune,Allergist / Immunologist,Low
+Arthritis,Musculoskeletal,Rheumatologist,Moderate
+Bronchial Asthma,Respiratory,Pulmonologist,Moderate
+Cervical spondylosis,Musculoskeletal,Orthopedist,Moderate
+Chicken pox,Infectious,General Physician,Moderate
+Chronic cholestasis,Liver,Hepatologist,High
+Common Cold,Respiratory,General Physician,Low
+Dengue,Infectious,Infectious Disease Specialist,High
+Diabetes,Endocrine,Endocrinologist,Moderate
+Dimorphic hemmorhoids(piles),Digestive,Proctologist,Moderate
+Drug Reaction,Immune,Allergist / Immunologist,Moderate
+Fungal infection,Skin,Dermatologist,Low
+GERD,Digestive,Gastroenterologist,Low
+Gastroenteritis,Digestive,Gastroenterologist,Moderate
+Heart attack,Cardiovascular,Cardiologist,Emergency
+Hepatitis B,Liver,Hepatologist,High
+Hepatitis C,Liver,Hepatologist,High
+Hepatitis D,Liver,Hepatologist,High
+Hepatitis E,Liver,Hepatologist,High
+Hypertension,Cardiovascular,Cardiologist,Moderate
+Hyperthyroidism,Endocrine,Endocrinologist,Moderate
+Hypoglycemia,Endocrine,Endocrinologist,High
+Hypothyroidism,Endocrine,Endocrinologist,Moderate
+Impetigo,Skin,Dermatologist,Low
+Jaundice,Liver,Gastroenterologist,High
+Malaria,Infectious,Infectious Disease Specialist,High
+Migraine,Neurological,Neurologist,Moderate
+Osteoarthristis,Musculoskeletal,Orthopedist,Moderate
+Paralysis (brain hemorrhage),Neurological,Neurologist,Emergency
+Peptic ulcer diseae,Digestive,Gastroenterologist,Moderate
+Pneumonia,Respiratory,Pulmonologist,High
+Psoriasis,Skin,Dermatologist,Low
+Tuberculosis,Respiratory,Pulmonologist,High
+Typhoid,Infectious,General Physician,High
+Urinary tract infection,Urinary,Urologist,Moderate
+Varicose veins,Cardiovascular,Vascular Surgeon,Low
+hepatitis A,Liver,Hepatologist,Moderate

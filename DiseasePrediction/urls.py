@@ -1,25 +1,26 @@
-"""
-URL configuration for DiseasePrediction project.
-
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/4.2/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
-"""
 from django.contrib import admin
+from django.contrib.auth import views as auth_views
 from django.urls import path
+
 from DiseasePrediction import views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('', views.index, name='index'),
-    path('report/', views.report, name='report'),
+    path('', views.home, name='home'),
+    path('predict/', views.predict, name='predict'),
+    path('report/<uuid:pk>/', views.result, name='result'),
+    path('report/<uuid:pk>/delete/', views.delete_prediction, name='delete_prediction'),
+    path('history/', views.history, name='history'),
+    path('history/export.csv', views.history_csv, name='history_csv'),
+    path('model-lab/', views.model_lab, name='model_lab'),
+    path('data/', views.data_explorer, name='data_explorer'),
+    path('diseases/', views.diseases, name='diseases'),
+    path('diseases/<slug:slug>/', views.disease_detail, name='disease_detail'),
+    path('about/', views.about, name='about'),
+    path('accounts/login/', auth_views.LoginView.as_view(), name='login'),
+    path('accounts/logout/', auth_views.LogoutView.as_view(), name='logout'),
+    path('accounts/signup/', views.signup, name='signup'),
+    path('api/symptoms/', views.api_symptoms, name='api_symptoms'),
+    path('api/suggest/', views.api_suggest, name='api_suggest'),
+    path('api/predict/', views.api_predict, name='api_predict'),
 ]

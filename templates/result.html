@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Report · {{ report.patient_name }}{% endblock %}
+{% block content %}
+<section class="page-head" style="padding-bottom:28px">
+  <div class="wrap">
+    <div class="print-only" style="margin-bottom:18px">
+      <strong>Symptoscope: AI Disease Prediction Report</strong><br>
+      <span style="font-size:12px">Generated {{ report.created_at|date:"d M Y, H:i" }} · Report ID {{ report.pk }}</span>
+    </div>
+    <div class="report-head">
+      <div>
+        <span class="eyebrow reveal">Diagnostic report</span>
+        <h1 class="h1 reveal" style="--d:1;max-width:none">Report for <em>{{ report.patient_name }}</em></h1>
+        <div class="row reveal" style="--d:2;margin-top:16px">
+          <span class="pill"><i data-lucide="calendar"></i>{{ report.created_at|date:"d M Y, H:i" }}</span>
+          <span class="pill"><i data-lucide="hash"></i>{{ report.pk|stringformat:"s"|slice:":8" }}</span>
+          <span class="pill"><i data-lucide="cpu"></i>{{ algo.label }}</span>
+        </div>
+      </div>
+      <div class="row no-print reveal" style="--d:3">
+        <button class="btn btn-sm" type="button" data-print><i data-lucide="printer"></i>Print / PDF</button>
+        <button class="btn btn-sm" type="button" data-copy="{{ request.build_absolute_uri }}"><i data-lucide="link"></i><span>Copy link</span></button>
+        <a class="btn btn-sm btn-primary" href="{% url 'predict' %}"><i data-lucide="plus"></i>New diagnosis</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap stack" style="--gap:20px">
+  {% if info.urgency == 'Emergency' %}
+  <div class="callout danger reveal" style="--d:2"><i class="ic" data-lucide="siren"></i><div><strong>Possible medical emergency.</strong> <span class="muted">{{ info.advice }}</span></div></div>
+  {% endif %}
+  {% if d.confidence < 0.35 and report.symptoms|length >= 3 %}
+  <div class="callout reveal" style="--d:2"><i class="ic" data-lucide="triangle-alert"></i><div><strong>Low confidence ({{ d.confidence|pct }}).</strong> <span class="muted">These symptoms fit several conditions about equally well, so read the differential below as a shortlist, not an answer. Adding more symptoms will sharpen it.</span></div></div>
+  {% endif %}
+  {% if report.symptoms|length < 3 %}
+  <div class="callout reveal" style="--d:2"><i class="ic" data-lucide="triangle-alert"></i><div><strong>Only {{ report.symptoms|length }} symptom{{ report.symptoms|length|pluralize }} reported.</strong> <span class="muted">Many conditions share early symptoms, so treat this result as a weak signal. Add more symptoms for a sharper shortlist.</span></div></div>
+  {% endif %}
+
+  <div class="card bracket reveal" style="--d:3;padding:34px">
+    <div class="diag">
+      <div class="gauge" role="img" aria-label="Confidence {{ d.confidence|pct }}">
+        <svg viewBox="0 0 160 160"><circle class="track" cx="80" cy="80" r="70" fill="none" stroke-width="10"/><circle class="fill" cx="80" cy="80" r="70" fill="none" stroke-width="10" stroke-dasharray="{% widthratio d.confidence 1 440 %} 440"/></svg>
+        <div class="center"><div class="pct">{% widthratio d.confidence 1 100 %}<small>%</small></div><div class="label" style="margin-top:4px">confidence</div></div>
+      </div>
+      <div>
+        <div class="label">Most likely condition</div>
+        <h2 class="name" style="margin-top:10px">{{ report.disease }}</h2>
+        <div class="row" style="margin-top:16px">
+          {% include "partials/urgency.html" with level=info.urgency %}
+          <span class="pill">{{ info.category }}</span>
+          <span class="pill pill-accent"><i data-lucide="stethoscope"></i>{{ info.specialist }}</span>
+        </div>
+        <p class="muted" style="margin-top:16px;max-width:62ch">{{ info.advice }}</p>
+        <p style="margin-top:12px;font-size:14px"><strong style="color:var(--accent)">{{ d.agreement }} of 5</strong> <span class="muted">models independently reached the same conclusion · {{ d.coverage|pct }} of reported symptoms are explained by it.</span></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card reveal" style="--d:4">
+      <div class="card-title"><span class="icon-box"><i data-lucide="list-ordered"></i></span><div><h2 class="h3">Differential diagnosis</h2><div class="dim" style="font-size:13px">Top 5 by {{ algo.label }} probability</div></div></div>
+      {% for item in d.differential %}
+      <div class="bar-row">
+        <a class="name" href="{% url 'disease_detail' item.info.slug %}" style="color:var(--text)">{{ item.disease }}</a>
+        <div class="bar {% if not forloop.first %}bar-blue{% endif %}"><span style="width:{% widthratio item.probability 1 100 %}%"></span></div>
+        <span class="val">{{ item.probability|pct:1 }}</span>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="card reveal" style="--d:5">
+      <div class="card-title"><span class="icon-box"><i data-lucide="vote"></i></span><div><h2 class="h3">Model consensus</h2><div class="dim" style="font-size:13px">How each model voted on its own</div></div></div>
+      <div class="grid g2" style="gap:10px">
+        {% for v in d.votes %}
+        <div class="vote {% if v.disease == report.disease %}agree{% endif %}">
+          <div class="who"><span>{{ v.short }} · {{ v.label }}</span>{% if v.disease == report.disease %}<i class="ok" data-lucide="circle-check"></i>{% else %}<i class="no" data-lucide="circle-minus"></i>{% endif %}</div>
+          <div class="what">{{ v.disease }}</div>
+          <div class="bar"><span style="width:{% widthratio v.probability 1 100 %}%"></span></div>
+          <div class="dim mono" style="font-size:12px">{{ v.probability|pct:1 }} confident</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card reveal" style="--d:6">
+    <div class="card-title"><span class="icon-box"><i data-lucide="microscope"></i></span><div><h2 class="h3">Why this result</h2><div class="dim" style="font-size:13px">Your symptoms compared with every recorded profile of {{ report.disease }}</div></div></div>
+    <div class="grid g3" style="gap:28px">
+      <div>
+        <div class="label" style="margin-bottom:12px">Supporting symptoms</div>
+        <div class="row" style="gap:8px">
+          {% for s in d.matched %}<span class="chip chip-static chip-good" title="Present in {{ s.share|pct }} of recorded {{ report.disease }} cases">{{ s.name }} · {{ s.share|pct }}</span>{% empty %}<span class="dim">None</span>{% endfor %}
+        </div>
+      </div>
+      <div>
+        <div class="label" style="margin-bottom:12px">Not typical of this condition</div>
+        <div class="row" style="gap:8px">
+          {% for s in d.unexplained %}<span class="chip chip-static chip-off">{{ s.name }}</span>{% empty %}<span class="dim" style="font-size:14px">Every reported symptom fits.</span>{% endfor %}
+        </div>
+      </div>
+      <div>
+        <div class="label" style="margin-bottom:12px">Also check for</div>
+        <div class="row" style="gap:8px">
+          {% for s in d.also_check %}<span class="chip chip-static chip-warn" title="Present in {{ s.share|pct }} of recorded cases">{{ s.name }} · {{ s.share|pct }}</span>{% empty %}<span class="dim" style="font-size:14px">Nothing else is typical.</span>{% endfor %}
+        </div>
+        {% if d.also_check %}
+        <a class="btn btn-sm no-print" style="margin-top:16px" href="{% url 'predict' %}?{% for s in report.symptoms %}s={{ s|urlencode }}&amp;{% endfor %}{% for s in d.also_check %}s={{ s.key|urlencode }}{% if not forloop.last %}&amp;{% endif %}{% endfor %}"><i data-lucide="refresh-cw"></i>Re-run with these added</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card reveal" style="--d:7">
+      <div class="card-title"><span class="icon-box"><i data-lucide="book-open-text"></i></span><h2 class="h3">About {{ report.disease }}</h2></div>
+      <p class="muted">{{ info.description }}</p>
+      <a class="btn btn-sm no-print" style="margin-top:18px" href="{% url 'disease_detail' info.slug %}">Open in library <i data-lucide="arrow-right"></i></a>
+    </div>
+    <div class="card reveal" style="--d:8">
+      <div class="card-title"><span class="icon-box"><i data-lucide="shield-plus"></i></span><h2 class="h3">Recommended precautions</h2></div>
+      <ol class="precautions">{% for p in info.precautions %}<li>{{ p }}</li>{% endfor %}</ol>
+    </div>
+  </div>
+
+  <div class="card reveal" style="--d:9">
+    <div class="card-title"><span class="icon-box"><i data-lucide="clipboard-list"></i></span><h2 class="h3">Patient record</h2></div>
+    <dl class="kv">
+      <dt>Name</dt><dd>{{ report.patient_name }}</dd>
+      <dt>Age</dt><dd>{{ report.age|default:"Not given" }}</dd>
+      <dt>Gender</dt><dd>{{ report.get_gender_display|default:"Not given" }}</dd>
+      <dt>Symptoms</dt><dd>{{ symptom_names|join:", " }}</dd>
+      <dt>Model</dt><dd>{{ algo.label }}</dd>
+      <dt>Report ID</dt><dd class="mono" style="font-size:13px">{{ report.pk }}</dd>
+    </dl>
+    <div class="sign print-only"><div>Consulting physician</div><div>Signature &amp; date</div></div>
+  </div>
+
+  <div class="callout info">
+    <i class="ic" data-lucide="info"></i>
+    <p class="muted" style="font-size:14px">This report was generated by machine-learning models trained on a public symptom dataset of 41 conditions. It is not a medical diagnosis. Conditions outside that set can't be detected. Always confirm with a qualified doctor.</p>
+  </div>
+
+  {% if can_delete %}
+  <form method="post" action="{% url 'delete_prediction' report.pk %}" class="no-print" data-confirm="Delete this report permanently?">
+    {% csrf_token %}
+    <button class="btn btn-sm btn-danger" type="submit"><i data-lucide="trash-2"></i>Delete report</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

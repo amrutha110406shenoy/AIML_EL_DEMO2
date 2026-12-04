@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+# rebuilt automatically from dataset/ (python manage.py train_models)
+trained_models/engine.joblib
+# local database: created by `python manage.py migrate`, changes on every use
+db.sqlite3

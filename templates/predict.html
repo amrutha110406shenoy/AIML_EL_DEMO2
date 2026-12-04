@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Diagnose{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="wrap">
+    <span class="eyebrow reveal">Patient intake</span>
+    <h1 class="h1 reveal" style="--d:1">What are you <em>feeling</em>?</h1>
+    <p class="lede reveal" style="--d:2">Select every symptom you have. The more you report, the sharper the shortlist. Suggestions on the right update live from co-occurrence patterns in the training data.</p>
+  </div>
+</section>
+
+<form method="post" class="wrap" data-predict data-suggest-url="{% url 'api_suggest' %}">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="callout danger" style="margin-bottom:20px"><i class="ic" data-lucide="circle-alert"></i>{{ form.non_field_errors }}</div>{% endif %}
+  <div class="predict-grid">
+    <div class="stack" style="--gap:20px">
+      <div class="card reveal" style="--d:2">
+        <div class="card-title"><span class="icon-box"><i data-lucide="user-round"></i></span><h2 class="h3">Patient</h2></div>
+        <div class="grid g3">
+          <div class="field">
+            <label for="id_patient_name">Full name</label>
+            <input type="text" id="id_patient_name" name="patient_name" maxlength="100" required autocomplete="name" value="{{ form.patient_name.value|default_if_none:'' }}" placeholder="e.g. Priya Sharma">
+            {{ form.patient_name.errors }}
+          </div>
+          <div class="field">
+            <label for="id_age">Age</label>
+            <input type="number" id="id_age" name="age" min="0" max="120" inputmode="numeric" value="{{ form.age.value|default_if_none:'' }}" placeholder="Years">
+            {{ form.age.errors }}
+          </div>
+          <div class="field">
+            <label for="id_gender">Gender</label>
+            <select id="id_gender" name="gender">
+              {% for value, label in form.fields.gender.choices %}<option value="{{ value }}" {% if form.gender.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card reveal" style="--d:3">
+        <div class="row between" style="margin-bottom:18px">
+          <div class="card-title" style="margin:0"><span class="icon-box"><i data-lucide="list-checks"></i></span><h2 class="h3">Symptoms</h2></div>
+          <span class="pill pill-accent"><span data-count>0</span>&nbsp;selected</span>
+        </div>
+        <div class="tray" data-tray data-empty="Selected symptoms appear here. Click one to remove it." aria-live="polite"></div>
+        {{ form.symptoms.errors }}
+        <div class="search" style="margin:16px 0 14px">
+          <i data-lucide="search"></i>
+          <input class="input" type="search" data-search placeholder="Search {{ symptoms|length }} symptoms… (Enter picks a single match)" aria-label="Search symptoms">
+        </div>
+        <fieldset style="border:0;margin:0;padding:0">
+          <legend class="sr-only">All symptoms</legend>
+          <div class="chip-cloud" data-cloud>
+            {% for key, label in symptoms %}
+            <label class="chip" data-name="{{ label|lower }}"><input type="checkbox" name="symptoms" value="{{ key }}" data-label="{{ label }}" {% if key in selected %}checked{% endif %}><span>{{ label }}</span></label>
+            {% endfor %}
+          </div>
+          <p class="dim" data-nomatch hidden style="padding:10px 4px;font-size:14px">No symptom matches that search.</p>
+        </fieldset>
+      </div>
+    </div>
+
+    <aside class="stack sticky" style="--gap:20px">
+      <div class="card bracket narrow reveal" style="--d:3" data-narrow>
+        <div class="label">Conditions still consistent</div>
+        <div class="count" style="margin-top:10px"><span data-remaining>41</span><small> / <span data-total>41</span></small></div>
+        <div class="bar" style="margin-top:14px"><span data-remaining-bar style="width:100%"></span></div>
+        <p class="dim" data-candidates style="font-size:13px;margin-top:12px;min-height:20px"></p>
+        <hr class="divider">
+        <div class="label" style="margin-bottom:12px">Often reported together</div>
+        <div class="row" style="gap:8px" data-suggestions><span class="dim" style="font-size:13px">Pick a symptom to get suggestions.</span></div>
+      </div>
+
+      <div class="card reveal" style="--d:4">
+        <div class="label" style="margin-bottom:14px">Prediction model</div>
+        <div class="algo-grid" role="radiogroup">
+          {% for key, a in algorithms.items %}
+          <label class="algo-opt">
+            <input type="radio" name="algorithm" value="{{ key }}" {% if key == chosen_algorithm %}checked{% endif %}>
+            <span class="ab">{{ a.short }}</span>
+            <span><span class="name">{{ a.label }}</span><br><span class="sub">{% if key == best %}Recommended: most robust{% elif key == 'Ensemble' %}All five models, averaged{% else %}Single model{% endif %}</span></span>
+            {% if key == best %}<i data-lucide="sparkles" style="color:var(--accent)"></i>{% endif %}
+          </label>
+          {% endfor %}
+        </div>
+        {{ form.algorithm.errors }}
+        <button class="btn btn-primary" type="submit" style="width:100%;margin-top:18px;padding:16px"><i data-lucide="scan-heart"></i>Generate report</button>
+        <p class="dim" style="font-size:12px;margin-top:12px;text-align:center">Educational tool. Not a substitute for professional medical advice.</p>
+      </div>
+    </aside>
+  </div>
+</form>
+{% endblock %}

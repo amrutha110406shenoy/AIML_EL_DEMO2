@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}History{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="wrap">
+    <div class="row between" style="align-items:flex-end">
+      <div>
+        <span class="eyebrow reveal">Records</span>
+        <h1 class="h1 reveal" style="--d:1">Report <em>history</em></h1>
+        <p class="lede reveal" style="--d:2">{% if user.is_authenticated %}Every report saved to your account, {{ user.username }}.{% else %}Reports created in this browser session.{% endif %}</p>
+      </div>
+      {% if reports %}
+      <div class="row reveal" style="--d:3">
+        <a class="btn btn-sm" href="{% url 'history_csv' %}"><i data-lucide="download"></i>Export CSV</a>
+        <a class="btn btn-sm btn-primary" href="{% url 'predict' %}"><i data-lucide="plus"></i>New diagnosis</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<div class="wrap stack" style="--gap:20px">
+  {% if not user.is_authenticated %}
+  <div class="callout info reveal" style="--d:2">
+    <i class="ic" data-lucide="cloud"></i>
+    <div class="row between" style="width:100%">
+      <p class="muted" style="font-size:14.5px;max-width:70ch">You're browsing as a guest, so these reports only live in this browser session. <strong style="color:var(--text)">Sign up or log in</strong> to keep them; any reports you've already made move into your account automatically.</p>
+      <div class="row"><a class="btn btn-sm" href="{% url 'login' %}">Log in</a><a class="btn btn-sm btn-primary" href="{% url 'signup' %}">Sign up</a></div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if reports %}
+  <div class="grid g4">
+    <div class="card stat reveal" style="--d:3"><div class="label">Reports</div><div class="value">{{ reports|length }}</div><div class="hint">Total generated</div></div>
+    <div class="card stat reveal" style="--d:4"><div class="label">Conditions</div><div class="value">{{ distinct }}</div><div class="hint">Distinct predictions</div></div>
+    <div class="card stat reveal" style="--d:5"><div class="label">Avg confidence</div><div class="value">{{ avg_confidence|pct }}</div><div class="hint">Across all reports</div></div>
+    <div class="card stat reveal" style="--d:6"><div class="label">Urgent</div><div class="value" {% if urgent %}style="color:var(--serious)"{% endif %}>{{ urgent }}</div><div class="hint">High or emergency triage</div></div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card reveal" style="--d:6">
+      <div class="card-title"><span class="icon-box"><i data-lucide="gauge"></i></span><h2 class="h3">Urgency mix</h2></div>
+      <div class="seg" role="img" aria-label="Urgency distribution">
+        {% for level, n in urgency %}<span style="flex:{{ n }};background:var(--{% if level == 'Emergency' %}critical{% elif level == 'High' %}serious{% elif level == 'Moderate' %}warning{% else %}good{% endif %})" title="{{ level }}: {{ n }}"></span>{% endfor %}
+      </div>
+      <div class="stack" style="--gap:10px;margin-top:20px">
+        {% for level, n in urgency %}
+        <div class="row between">{% include "partials/urgency.html" with level=level %}<span class="mono num">{{ n }} report{{ n|pluralize }}</span></div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="card reveal" style="--d:7">
+      <div class="card-title"><span class="icon-box"><i data-lucide="chart-bar-big"></i></span><h2 class="h3">Most frequent predictions</h2></div>
+      {% for name, n, info in top %}
+      <div class="bar-row">
+        <a class="name" href="{% url 'disease_detail' info.slug %}" style="color:var(--text)">{{ name }}</a>
+        <div class="bar"><span style="width:{% widthratio n top_max 100 %}%"></span></div>
+        <span class="val">{{ n }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="table-wrap reveal" style="--d:8">
+    <table class="table">
+      <thead><tr><th>Date</th><th>Patient</th><th>Prediction</th><th>Urgency</th><th>Model</th><th class="r">Confidence</th><th class="r"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+        {% for r in reports %}
+        <tr>
+          <td class="mono dim" style="font-size:13px;white-space:nowrap">{{ r.created_at|date:"d M Y · H:i" }}</td>
+          <td>{{ r.patient_name }}{% if r.age %} <span class="dim">· {{ r.age }}</span>{% endif %}</td>
+          <td><a href="{% url 'result' r.pk %}">{{ r.disease }}</a></td>
+          <td>{% include "partials/urgency.html" with level=r.info.urgency %}</td>
+          <td class="mono" style="font-size:12px">{{ r.algorithm }}</td>
+          <td class="r mono">{{ r.confidence|pct:1 }}</td>
+          <td class="r">
+            <form method="post" action="{% url 'delete_prediction' r.pk %}" data-confirm="Delete the report for {{ r.patient_name }}?" style="display:inline">
+              {% csrf_token %}<button class="btn-link" type="submit" aria-label="Delete report for {{ r.patient_name }}"><i data-lucide="trash-2"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card empty reveal" style="--d:3">
+    <div class="ring-ic"><i data-lucide="file-heart" style="width:28px;height:28px"></i></div>
+    <h2 class="h2" style="font-size:34px">No reports <em>yet</em></h2>
+    <p class="muted" style="margin:12px auto 0;max-width:46ch">Run your first diagnosis and it will show up here with its urgency, confidence and a private link.</p>
+    <a class="btn btn-primary" style="margin-top:24px" href="{% url 'predict' %}"><i data-lucide="activity"></i>Start a diagnosis</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
